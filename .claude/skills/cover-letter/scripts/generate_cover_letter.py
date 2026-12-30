@@ -229,6 +229,15 @@ RESTRICCIONES DE FORMATO:
 {senior_note}Escribe SOLO el cuerpo de la cover letter. NO incluyas saludo inicial, firma, despedida ('Wishing you a great day', 'Best regards', etc.), ni datos de contacto. La firma se agrega automáticamente por el sistema. Si incluyes firma en el cuerpo, aparecerá duplicada."""
 
 
+def _latest_model(client: "anthropic.Anthropic", family: str, fallback: str) -> str:
+    """Último modelo disponible de la familia según la API de modelos; fallback si falla."""
+    try:
+        models = [m for m in client.models.list(limit=100) if m.id.startswith(f"claude-{family}-")]
+        return max(models, key=lambda m: m.created_at).id
+    except Exception:
+        return fallback
+
+
 def _call_claude(prompt: str) -> str:
     """Llama a la API de Claude para generar el texto."""
     api_key = os.getenv("ANTHROPIC_API_KEY")
@@ -237,7 +246,7 @@ def _call_claude(prompt: str) -> str:
 
     client = anthropic.Anthropic(api_key=api_key)
     message = client.messages.create(
-        model="claude-opus-4-6",
+        model=_latest_model(client, "opus", "claude-opus-5-5"),
         max_tokens=1024,
         messages=[{"role": "user", "content": prompt}],
     )
